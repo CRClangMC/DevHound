@@ -8,6 +8,7 @@
 #include <condition_variable>
 #include <ctime>
 #include <cwchar>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -374,6 +375,9 @@ static bool hasUnsafeShellSyntax(const std::string& command) {
     // redirection is rejected before it can reach the shell.
     for (const char c : command) {
         if (c == '&' || c == '|' || c == '<' || c == '>' || c == '^') return true;
+        // A newline can start a second command in some shell contexts; tools.csv is one row
+        // per command, so there is no legitimate reason to embed one.
+        if (c == '\r' || c == '\n') return true;
     }
     return false;
 }
@@ -858,7 +862,7 @@ static bool loadIndexCache(GlobalIndex& index, const std::set<std::string>& targ
         if (tab == std::string::npos) continue;
         const std::string name = line.substr(0, tab);
         if (!targets.count(name)) continue;
-        // The cache survives 24 h; Windows may have moved or deleted the binary since.
+        // A persistent cache (--keep-index) survives 24 h; the default temp index is removed on exit.
         const std::string cachedPath = line.substr(tab + 1);
         std::error_code ec;
         if (!fs::is_regular_file(fs::u8path(cachedPath), ec)) continue;
@@ -1542,5 +1546,13 @@ int wmain(int argc, wchar_t** wideArgv) {
     std::vector<char*> argv;
     argv.reserve(storage.size());
     for (std::string& item : storage) argv.push_back(item.data());
-    return runApp(static_cast<int>(argv.size()), argv.data());
+    try {
+        return runApp(static_cast<int>(argv.size()), argv.data());
+    } catch (const std::exception& error) {
+        std::cerr << "Fatal: " << error.what() << "\n";
+        return 1;
+    } catch (...) {
+        std::cerr << "Fatal: unknown error\n";
+        return 1;
+    }
 }
