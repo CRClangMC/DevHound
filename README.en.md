@@ -37,8 +37,10 @@ Prebuilt binaries for both languages are attached to every **GitHub Release**, s
 .\build\bin\Release\devhound-en.exe
 
 # reports
-.\build\bin\Release\devhound-en.exe --json devhound-report.json
-.\build\bin\Release\devhound-en.exe --html devhound-report.html
+.\build\bin\Release\devhound-en.exe --json                 # devhound-report.json next to exe
+.\build\bin\Release\devhound-en.exe --html                 # devhound-report.html next to exe
+.\build\bin\Release\devhound-en.exe --json C:/reports/out  # also accepts relative paths, slashes or backslashes
+.\build\bin\Release\devhound-en.exe --html="C:\Reports\out.html"
 
 # custom catalog
 .\build\bin\Release\devhound-en.exe --list custom.csv
@@ -46,13 +48,44 @@ Prebuilt binaries for both languages are attached to every **GitHub Release**, s
 
 | Flag | Meaning |
 | --- | --- |
-| `--list <file>` | Catalog CSV, default `tools.csv` |
-| `--json <file>` | Compact JSON report (opt-in) |
-| `--html <file>` | Self-contained HTML report (opt-in; nothing is written by default) |
+| `--list [file]` | Catalog CSV; no value uses `tools.csv` next to the executable |
+| `--json [file]` | JSON report; no value writes `devhound-report.json` next to the executable |
+| `--html [file]` | HTML report; no value writes `devhound-report.html` next to the executable |
+| `--pause` | Wait for Enter before closing, useful after launching the exe without arguments |
 | `--fast` | Skip the file index (PATH + registry + processes only) |
 | `--refresh` | Ignore a leftover index file |
 | `--keep-index` | Keep the index cache between runs |
 | `--no-cache` | Neither read nor write any index file |
+
+## v2.0.2 changes
+
+- `--json` and `--html` accept a bare flag. They create `devhound-report.json` and
+  `devhound-report.html` next to the executable.
+- Both options accept quoted/unquoted paths, `--json=...` / `--html=...`, relative paths,
+  forward/backslashes, environment variables, and directory paths.
+- Double-clicking the executable without arguments runs the full console scan and waits for
+  Enter before closing. Use `--pause` to request the same behavior in a terminal.
+- Added clearer missing/invalid option handling and UTF-8 report paths.
+
+### Path formats and direct launch
+
+You can use quoted or unquoted paths, forward or backslashes, relative paths, environment
+variables such as `%TEMP%`, `--html=report.html`, and existing directory paths:
+
+```powershell
+devhound-en.exe --json
+devhound-en.exe --html
+devhound-en.exe --json "C:\Reports\result.json"
+devhound-en.exe --html=C:/Reports/report.html
+devhound-en.exe --json "%TEMP%"
+devhound-en.exe --json C:\Reports\
+```
+
+Without `--json` or `--html`, no report file is written. With those flags but no value, the
+default report is created next to `devhound-en.exe` / `devhound-zh.exe`.
+
+Double-clicking the exe without arguments starts a console scan and waits for Enter before
+closing. In a terminal, use `devhound-en.exe --pause` to request the same behavior explicitly.
 
 ## Discovery pipeline
 

@@ -37,8 +37,10 @@ cmake --build build --config Release
 .\build\bin\Release\devhound-zh.exe
 
 # 生成报告
-.\build\bin\Release\devhound-zh.exe --json devhound-report.json
-.\build\bin\Release\devhound-zh.exe --html devhound-report.html
+.\build\bin\Release\devhound-zh.exe --json                 # 在 exe 同目录生成 devhound-report.json
+.\build\bin\Release\devhound-zh.exe --html                 # 在 exe 同目录生成 devhound-report.html
+.\build\bin\Release\devhound-zh.exe --json C:/reports/out  # 支持相对路径、正斜杠或反斜杠
+.\build\bin\Release\devhound-zh.exe --html="C:\Reports\out.html"
 
 # 自定义清单
 .\build\bin\Release\devhound-zh.exe --list custom.csv
@@ -46,13 +48,44 @@ cmake --build build --config Release
 
 | 参数 | 说明 |
 | --- | --- |
-| `--list <file>` | 指定清单 CSV，默认 `tools.csv` |
-| `--json <file>` | 生成紧凑 JSON 报告（需显式指定） |
-| `--html <file>` | 生成自包含 HTML 报告（需显式指定，默认不写任何文件） |
+| `--list [文件]` | 指定清单 CSV；不带值时使用 exe 同目录的 `tools.csv` |
+| `--json [文件]` | 生成 JSON；不带值时在 exe 同目录生成 `devhound-report.json` |
+| `--html [文件]` | 生成 HTML；不带值时在 exe 同目录生成 `devhound-report.html` |
+| `--pause` | 扫描结束后等待回车退出；直接双击运行时会自动等待 |
 | `--fast` | 跳过文件索引（仅 PATH + 注册表 + 进程） |
 | `--refresh` | 忽略遗留的索引文件 |
 | `--keep-index` | 在多次运行之间保留索引缓存 |
 | `--no-cache` | 不读写任何索引文件 |
+
+## v2.0.2 更新
+
+- `--json` 和 `--html` 支持只写标志，不传路径时会在 exe 同目录生成
+  `devhound-report.json` 和 `devhound-report.html`。
+- 支持带/不带引号、正/反斜杠、相对路径、环境变量、目录路径以及
+  `--json=...` / `--html=...` 写法。
+- 双击 exe 不带参数时会运行完整控制台扫描，并等待回车后关闭；终端中可用
+  `--pause` 明确要求相同行为。
+- 补强了参数缺失、非法值和非 ASCII 报告路径处理。
+
+### 路径格式与直接运行
+
+支持带引号或不带引号、正斜杠或反斜杠、相对路径、`%TEMP%` 等环境变量，以及
+`--json=report.json`、已存在目录等写法：
+
+```powershell
+devhound-zh.exe --json
+devhound-zh.exe --html
+devhound-zh.exe --json "C:\Reports\result.json"
+devhound-zh.exe --html=C:/Reports/report.html
+devhound-zh.exe --json "%TEMP%"
+devhound-zh.exe --json C:\Reports\
+```
+
+不传 `--json` 或 `--html` 时不生成报告文件；只写标志、不写路径时，报告会生成到
+`devhound-en.exe` / `devhound-zh.exe` 所在目录。
+
+直接双击 exe（不带参数）会显示扫描结果并等待回车后关闭；在终端中可使用
+`devhound-zh.exe --pause` 明确要求相同行为。
 
 ## 发现流程
 

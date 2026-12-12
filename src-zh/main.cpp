@@ -135,6 +135,63 @@ static std::string trim(const std::string& s) {
     return s.substr(b, e - b + 1);
 }
 
+static std::string executableDirectory() {
+    wchar_t module[MAX_PATH] = {};
+    if (GetModuleFileNameW(nullptr, module, MAX_PATH)) {
+        return fs::path(module).parent_path().u8string();
+    }
+    std::error_code ec;
+    return fs::current_path(ec).u8string();
+}
+
+static std::string normalizePathArgument(const std::string& raw,
+                                         const std::string& defaultName,
+                                         const std::string& defaultExtension) {
+    std::string value = trim(raw);
+    if (value.size() >= 2 &&
+        ((value.front() == '"' && value.back() == '"') ||
+         (value.front() == '\'' && value.back() == '\''))) {
+        value = value.substr(1, value.size() - 2);
+    }
+    value = trim(value);
+    if (value.empty()) {
+        return (fs::u8path(executableDirectory()) / defaultName).u8string();
+    }
+
+    if (value == "~" || value.rfind("~/", 0) == 0 || value.rfind("~\\", 0) == 0) {
+        wchar_t buf[MAX_PATH] = {};
+        DWORD size = GetEnvironmentVariableW(L"USERPROFILE", buf, MAX_PATH);
+        const std::string home = size ? utf8(buf) : std::string();
+        value = home + value.substr(1);
+    }
+    const std::wstring source = wide(value);
+    DWORD expandedSize = ExpandEnvironmentStringsW(source.c_str(), nullptr, 0);
+    if (expandedSize > 0) {
+        std::vector<wchar_t> expanded(expandedSize);
+        if (ExpandEnvironmentStringsW(source.c_str(), expanded.data(), expandedSize) > 0) {
+            value = utf8(expanded.data());
+        }
+    }
+    for (char& c : value) {
+        if (c == '/') c = '\\';
+    }
+
+    fs::path path = fs::u8path(value);
+    std::error_code ec;
+    if (fs::is_directory(path, ec)) {
+        path /= defaultName;
+    } else if (!value.empty() && value.back() == '\\') {
+        path = fs::u8path(value) / defaultName;
+    } else if (!path.has_extension()) {
+        path += defaultExtension;
+    }
+
+    if (!path.is_absolute()) {
+        path = fs::absolute(path, ec);
+    }
+    return path.u8string();
+}
+
 static std::string toLowerAscii(std::string s) {
     std::transform(s.begin(), s.end(), s.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -1365,8 +1422,13 @@ static bool writeHtml(const fs::path& file, const std::vector<Result>& results) 
 }
 
 static std::string argumentValue(int argc, char** argv, const std::string& option) {
-    for (int i = 1; i + 1 < argc; ++i) {
-        if (option == argv[i]) {
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg.rfind(option + "=", 0) == 0) {
+            return arg.substr(option.size() + 1);
+        }
+        if (option == arg) {
+            if (i + 1 >= argc) return {};
             const std::string value = argv[i + 1];
             // A flag is not a value: `--json --no-cache` must fail instead of writing a file
             // literally named "--no-cache".
@@ -1379,7 +1441,8 @@ static std::string argumentValue(int argc, char** argv, const std::string& optio
 
 static bool hasFlag(int argc, char** argv, const std::string& flag) {
     for (int i = 1; i < argc; ++i) {
-        if (flag == argv[i]) return true;
+        const std::string arg = argv[i];
+        if (flag == arg || arg.rfind(flag + "=", 0) == 0) return true;
     }
     return false;
 }
@@ -1404,9 +1467,10 @@ static int runApp(int argc, char** argv) {
 
     if (hasFlag(argc, argv, "--help") || hasFlag(argc, argv, "-h")) {
         std::cout << "DevHound - Windows 开发环境扫描工具\n\n"
-                  << "  --list <file>   工具清单 CSV（默认 tools.csv）\n"
-                  << "  --html <file>   生成自包含 HTML 报告\n"
-                  << "  --json <file>   生成紧凑 JSON 报告\n"
+                  << "  --list [文件]   工具清单 CSV（默认使用 DevHound 同目录 tools.csv）\n"
+                  << "  --html [文件]   生成 HTML（不带值时生成到 DevHound 同目录 devhound-report.html）\n"
+                  << "  --json [文件]   生成 JSON（不带值时生成到 DevHound 同目录 devhound-report.json）\n"
+                  << "  --pause         扫描结束后等待回车再关闭\n"
                   << "  --fast          跳过全盘索引（仅 PATH 与注册表）\n"
                   << "  --refresh       忽略遗留的索引文件\n"
                   << "  --keep-index    在多次运行之间保留索引缓存\n"
@@ -1414,21 +1478,19 @@ static int runApp(int argc, char** argv) {
         return 0;
     }
 
-    if (hasFlag(argc, argv, "--json") && argumentValue(argc, argv, "--json").empty()) {
-        std::cerr << "--json needs an output file path\n";
-        return 2;
-    }
-    if (hasFlag(argc, argv, "--html") && argumentValue(argc, argv, "--html").empty()) {
-        std::cerr << "--html needs an output file path\n";
-        return 2;
-    }
-    if (hasFlag(argc, argv, "--list") && argumentValue(argc, argv, "--list").empty()) {
-        std::cerr << "--list needs a catalog file path\n";
-        return 2;
-    }
-    const std::string listFile = resolveCatalogPath(argumentValue(argc, argv, "--list"));
-    const std::string htmlFile = argumentValue(argc, argv, "--html");
-    const std::string jsonFile = argumentValue(argc, argv, "--json");
+    const std::string rawList = argumentValue(argc, argv, "--list");
+    const std::string rawHtml = argumentValue(argc, argv, "--html");
+    const std::string rawJson = argumentValue(argc, argv, "--json");
+    const std::string listFile = hasFlag(argc, argv, "--list")
+                                     ? (rawList.empty() ? resolveCatalogPath("")
+                                                        : normalizePathArgument(rawList, "tools.csv", ".csv"))
+                                     : resolveCatalogPath("");
+    const std::string htmlFile = hasFlag(argc, argv, "--html")
+                                     ? normalizePathArgument(rawHtml, "devhound-report.html", ".html")
+                                     : "";
+    const std::string jsonFile = hasFlag(argc, argv, "--json")
+                                     ? normalizePathArgument(rawJson, "devhound-report.json", ".json")
+                                     : "";
     const bool fullScan = !hasFlag(argc, argv, "--fast");
     persistentIndex = hasFlag(argc, argv, "--keep-index");
     removeLegacyIndex();
@@ -1547,7 +1609,16 @@ int wmain(int argc, wchar_t** wideArgv) {
     argv.reserve(storage.size());
     for (std::string& item : storage) argv.push_back(item.data());
     try {
-        return runApp(static_cast<int>(argv.size()), argv.data());
+        const int argcUtf8 = static_cast<int>(argv.size());
+        const int result = runApp(argcUtf8, argv.data());
+        if (argcUtf8 == 1 || hasFlag(argcUtf8, argv.data(), "--pause")) {
+            if (result == 0) {
+                std::cout << "\n按回车键退出...";
+                std::cout.flush();
+                std::cin.get();
+            }
+        }
+        return result;
     } catch (const std::exception& error) {
         std::cerr << "Fatal: " << error.what() << "\n";
         return 1;

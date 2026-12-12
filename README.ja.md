@@ -37,8 +37,10 @@ cmake --build build --config Release
 .\build\bin\Release\devhound-en.exe
 
 # レポート
-.\build\bin\Release\devhound-en.exe --json devhound-report.json
-.\build\bin\Release\devhound-en.exe --html devhound-report.html
+.\build\bin\Release\devhound-en.exe --json
+.\build\bin\Release\devhound-en.exe --html
+.\build\bin\Release\devhound-en.exe --json C:/reports/out
+.\build\bin\Release\devhound-en.exe --html="C:\Reports\out.html"
 
 # 独自の一覧
 .\build\bin\Release\devhound-en.exe --list custom.csv
@@ -46,13 +48,44 @@ cmake --build build --config Release
 
 | オプション | 説明 |
 | --- | --- |
-| `--list <file>` | 一覧 CSV（既定 `tools.csv`） |
-| `--json <file>` | コンパクト JSON レポート（明示指定時のみ） |
-| `--html <file>` | 自己完結 HTML レポート（明示指定時のみ、既定では書き込みなし） |
+| `--list [file]` | 一覧 CSV；値省略時は exe と同じ場所の `tools.csv` |
+| `--json [file]` | JSON；値省略時は exe と同じ場所の `devhound-report.json` |
+| `--html [file]` | HTML；値省略時は exe と同じ場所の `devhound-report.html` |
+| `--pause` | 終了前に Enter 待ち。引数なしで直接実行した場合は自動で待機 |
 | `--fast` | ファイル索引を省略（PATH・レジストリ・プロセスのみ） |
 | `--refresh` | 残っている索引ファイルを無視 |
 | `--keep-index` | 実行間で索引キャッシュを保持 |
 | `--no-cache` | 索引ファイルを読み書きしない |
+
+## v2.0.2 の変更
+
+- `--json` と `--html` は値なしでも使え、`devhound-report.json` と
+  `devhound-report.html` を exe と同じ場所に生成します。
+- 引用符あり・なし、スラッシュ・バックスラッシュ、相対パス、環境変数、
+  ディレクトリパス、`--json=...` / `--html=...` をサポートします。
+- 引数なしで exe をダブルクリックすると完全スキャン後に Enter 待ちになります。
+  ターミナルでは `--pause` を指定できます。
+- 引数不足、無効な値、UTF-8 レポートパスの処理を強化しました。
+
+### パス形式と直接実行
+
+引用符あり・なし、スラッシュ・バックスラッシュ、相対パス、`%TEMP%` のような環境変数、
+`--json=report.json`、既存ディレクトリを指定できます：
+
+```powershell
+devhound-en.exe --json
+devhound-en.exe --html
+devhound-en.exe --json "C:\Reports\result.json"
+devhound-en.exe --html=C:/Reports/report.html
+devhound-en.exe --json "%TEMP%"
+devhound-en.exe --json C:\Reports\
+```
+
+`--json` / `--html` を付けない場合はレポートを生成しません。値を省略した場合は
+`devhound-en.exe` / `devhound-zh.exe` と同じフォルダーに既定名で保存します。
+
+引数なしで exe をダブルクリックすると結果表示後、Enter 待ちになります。ターミナルから
+待機させるには `devhound-en.exe --pause` を使います。
 
 ## 検出パイプライン
 
