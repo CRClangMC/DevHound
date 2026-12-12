@@ -358,10 +358,21 @@ static bool hasUnsafeShellSyntax(const std::string& command) {
     return false;
 }
 
+static bool isShellProgram(const std::string& program) {
+    const size_t slash = program.find_last_of("\\/");
+    const std::string name =
+        toLowerAscii(slash == std::string::npos ? program : program.substr(slash + 1));
+    return name == "cmd.exe" || name == "powershell.exe" || name == "pwsh.exe" ||
+           name == "wscript.exe" || name == "cscript.exe" || name == "mshta.exe";
+}
+
 static CommandResult runCommand(const std::string& command, DWORD timeoutMs = 5000) {
     const std::string program = firstToken(command);
-    const std::string ext = extensionOf(program);
     if (program.empty()) return {};
+    // scanTool() resolves a catalog token through PATH first, so a shell can arrive here as
+    // C:\Windows\System32\cmd.exe; check the file name before the .exe shortcut.
+    if (isShellProgram(program) && hasUnsafeShellSyntax(command)) return {};
+    const std::string ext = extensionOf(program);
     if (ext == ".exe" || ext == ".com") return runProcess(wide(command), timeoutMs);
     if (hasUnsafeShellSyntax(command)) return {};
     return runProcess(L"cmd.exe /d /s /c \"" + wide(command) + L"\"", timeoutMs);
@@ -1331,7 +1342,13 @@ static bool writeHtml(const fs::path& file, const std::vector<Result>& results) 
 
 static std::string argumentValue(int argc, char** argv, const std::string& option) {
     for (int i = 1; i + 1 < argc; ++i) {
-        if (option == argv[i]) return argv[i + 1];
+        if (option == argv[i]) {
+            const std::string value = argv[i + 1];
+            // A flag is not a value: `--json --no-cache` must fail instead of writing a file
+            // literally named "--no-cache".
+            if (!value.empty() && value[0] == '-') return {};
+            return value;
+        }
     }
     return {};
 }
@@ -1493,7 +1510,7 @@ static int runApp(int argc, char** argv) {
               << " installed, " << summary.instances << " installations (CLI " << summary.cli
               << " / path aggregation " << summary.path << " / indexed scan " << summary.index
               << ")\n";
-    return 0;
+    return reportsWritten ? 0 : 2;
 }
 
 int wmain(int argc, wchar_t** wideArgv) {
