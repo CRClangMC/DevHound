@@ -25,6 +25,12 @@ foreach(lang IN ITEMS zh en)
   if(WIN32)
     target_link_libraries(devhound-${lang} PRIVATE version psapi advapi32 user32)
   endif()
+  if(MINGW)
+    # wmain() is the Unicode entry point; MinGW needs this switch to link it.
+    target_link_options(devhound-${lang} PRIVATE -municode)
+  elseif(NOT MSVC)
+    target_compile_options(devhound-${lang} PRIVATE -finput-charset=UTF-8 -fexec-charset=UTF-8)
+  endif()
   set_target_properties(devhound-${lang} PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endforeach()
