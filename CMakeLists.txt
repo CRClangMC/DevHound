@@ -1,0 +1,30 @@
+﻿cmake_minimum_required(VERSION 3.20)
+project(DevHound VERSION 2.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+if(MSVC)
+  add_compile_options(/W4 /utf-8)
+endif()
+
+set(EVERYTHING_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/everything")
+set(EVERYTHING_SOURCE "${EVERYTHING_DIR}/src/Everything.c")
+
+foreach(lang IN ITEMS zh en)
+  add_executable(devhound-${lang}
+    src-${lang}/main.cpp
+    ${EVERYTHING_SOURCE})
+  target_include_directories(devhound-${lang} PRIVATE "${EVERYTHING_DIR}/include")
+  if(MSVC)
+    set_source_files_properties(${EVERYTHING_SOURCE} PROPERTIES
+      COMPILE_OPTIONS "/W3"
+      COMPILE_DEFINITIONS "UNICODE;_UNICODE")
+  endif()
+  if(WIN32)
+    target_link_libraries(devhound-${lang} PRIVATE version psapi advapi32 user32)
+  endif()
+  set_target_properties(devhound-${lang} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+endforeach()

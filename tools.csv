@@ -1,0 +1,100 @@
+id,name,category,command,alternatives,version_regex,executable,notes
+python,Python,Language runtime,python --version,python3 --version,([0-9]+\.[0-9]+(?:\.[0-9]+)?),python.exe,Python interpreter
+java,Java JDK,Language runtime,java -version,javac -version,"(?:openjdk|java|version)[^0-9]*([0-9]+(?:\.[0-9]+){0,2})",java.exe,Java version is commonly written to stderr
+nodejs,Node.js,Language runtime,node --version,,v([0-9]+\.[0-9]+\.[0-9]+),node.exe,JavaScript runtime
+dotnet,.NET SDK,Language runtime,dotnet --version,,([0-9]+\.[0-9]+\.[0-9]+),dotnet.exe,.NET SDK
+go,Go,Language runtime,go version,,go([0-9]+\.[0-9]+(?:\.[0-9]+)?),go.exe,Go toolchain
+rust,Rust,Language runtime,rustc --version,,([0-9]+\.[0-9]+\.[0-9]+),rustc.exe,Rust compiler
+msvc,Microsoft C/C++ Compiler,Compiler,cl,,([0-9]+\.[0-9]+\.[0-9]+),cl.exe,MSVC cl version is commonly written to stderr
+gcc,GCC/MinGW,Compiler,gcc --version,,([0-9]+\.[0-9]+(?:\.[0-9]+)?),gcc.exe,GNU C/C++ compiler
+clang,Clang,Compiler,clang --version,,([0-9]+\.[0-9]+\.[0-9]+),clang.exe,LLVM C/C++ compiler
+php,PHP,Language runtime,php --version,,PHP ([0-9]+\.[0-9]+\.[0-9]+),php.exe,PHP interpreter
+ruby,Ruby,Language runtime,ruby --version,,ruby ([0-9]+\.[0-9]+\.[0-9]+),ruby.exe,Ruby interpreter
+kotlin,Kotlin,Language runtime,kotlinc -version,,([0-9]+\.[0-9]+\.[0-9]+),kotlinc.bat,Kotlin compiler version is commonly written to stderr
+nvm,nvm-windows,Version manager,nvm version,,([0-9]+\.[0-9]+\.[0-9]+),nvm.exe,Node.js version manager
+pyenv,pyenv-win,Version manager,pyenv --version,,([0-9]+\.[0-9]+\.[0-9]+),pyenv.exe,Python version manager
+rustup,rustup,Version manager,rustup --version,,([0-9]+\.[0-9]+\.[0-9]+),rustup.exe,Rust toolchain manager
+fnm,fnm,Version manager,fnm --version,,([0-9]+\.[0-9]+\.[0-9]+),fnm.exe,Node.js version manager
+volta,Volta,Version manager,volta --version,,([0-9]+\.[0-9]+\.[0-9]+),volta.exe,JavaScript toolchain manager
+conda,Conda/Miniconda,Environment manager,conda --version,,([0-9]+\.[0-9]+\.[0-9]+),conda.exe,Python environment manager
+mise,mise,Version manager,mise --version,,v([0-9]+\.[0-9]+\.[0-9]+),mise.exe,Multi-language version manager
+winget,winget,Package manager,winget --version,,v([0-9]+\.[0-9]+\.[0-9]+),winget.exe,Windows Package Manager
+chocolatey,Chocolatey,Package manager,choco --version,,([0-9]+\.[0-9]+(?:\.[0-9]+)*),choco.exe,Chocolatey package manager
+scoop,Scoop,Package manager,scoop --version,,([0-9]+\.[0-9]+\.[0-9]+),scoop.exe,Scoop package manager
+npm,npm,Package manager,npm --version,,([0-9]+\.[0-9]+\.[0-9]+),npm.cmd,Node.js package manager
+yarn,Yarn,Package manager,yarn --version,,([0-9]+\.[0-9]+\.[0-9]+),yarn.cmd,JavaScript package manager
+pnpm,pnpm,Package manager,pnpm --version,,([0-9]+\.[0-9]+\.[0-9]+),pnpm.exe,JavaScript package manager
+uv,uv,Package manager,uv --version,,([0-9]+\.[0-9]+\.[0-9]+),uv.exe,Python package and environment manager
+cmake,CMake,Build system,cmake --version,,([0-9]+\.[0-9]+\.[0-9]+),cmake.exe,CMake build system
+ninja,Ninja,Build system,ninja --version,,([0-9]+\.[0-9]+\.[0-9]+),ninja.exe,Ninja build tool
+make,Make,Build system,make --version,,([0-9]+\.[0-9]+(?:\.[0-9]+)?),make.exe,GNU Make
+msbuild,MSBuild,Build system,msbuild -version,,([0-9]+\.[0-9]+\.[0-9]+),MSBuild.exe,Visual Studio build system
+maven,Maven,Build system,mvn -version,,Apache Maven ([0-9]+\.[0-9]+\.[0-9]+),mvn.cmd,Java build tool
+gradle,Gradle,Build system,gradle --version,,Gradle ([0-9]+\.[0-9]+(?:\.[0-9]+)?),gradle.bat,Java build tool
+mysql,MySQL,Database,mysql --version,,Distrib ([0-9]+\.[0-9]+\.[0-9]+),mysql.exe,MySQL client
+postgresql,PostgreSQL,Database,psql --version,,([0-9]+\.[0-9]+(?:\.[0-9]+)?),psql.exe,PostgreSQL client
+sqlite,SQLite,Database,sqlite3 --version,,([0-9]+\.[0-9]+\.[0-9]+),sqlite3.exe,SQLite CLI
+redis,Redis,Database,redis-cli --version,,redis-cli ([0-9]+\.[0-9]+\.[0-9]+),redis-cli.exe,Redis CLI
+mongodb,MongoDB,Database,mongosh --version,mongo --version,([0-9]+\.[0-9]+\.[0-9]+),mongosh.exe,MongoDB shell
+sqllocaldb,SQL Server LocalDB,Database,sqllocaldb info,,([0-9]+\.[0-9]+\.[0-9]+),SqlLocalDB.exe,SQL Server LocalDB
+nvidia-smi,NVIDIA Driver,GPU,nvidia-smi,,CUDA Version: ([0-9]+\.[0-9]+),nvidia-smi.exe,Displays driver-supported CUDA version
+cuda,CUDA Toolkit,GPU,nvcc --version,,release ([0-9]+\.[0-9]+),nvcc.exe,NVIDIA CUDA compiler
+cudnn,cuDNN,GPU,,,(cudnn64_[0-9]+),cudnn64.dll,Feature or DLL detection
+pytorch,PyTorch,AI framework,"python -c ""import torch; print(torch.__version__)""",,([0-9]+\.[0-9]+\.[0-9]+),python.exe,Python AI framework
+tensorflow,TensorFlow,AI framework,"python -c ""import tensorflow as tf; print(tf.__version__)""",,([0-9]+\.[0-9]+\.[0-9]+),python.exe,Python AI framework
+docker,Docker,Container,docker --version,,([0-9]+\.[0-9]+\.[0-9]+),docker.exe,Docker CLI
+docker-compose,Docker Compose,Container,docker compose version,docker-compose --version,([0-9]+\.[0-9]+\.[0-9]+),docker-compose.exe,Docker Compose
+podman,Podman,Container,podman --version,,([0-9]+\.[0-9]+\.[0-9]+),podman.exe,Podman CLI
+kubectl,kubectl,Cloud native,kubectl version --client,,(?:GitVersion:,v)([0-9]+\.[0-9]+\.[0-9]+),kubectl.exe|Kubernetes CLI
+helm,Helm,Cloud native,helm version,,v([0-9]+\.[0-9]+\.[0-9]+),helm.exe,Helm package manager
+terraform,Terraform,Infrastructure,terraform --version,,([0-9]+\.[0-9]+\.[0-9]+),terraform.exe,Infrastructure as code
+aws-cli,AWS CLI,Cloud,aws --version,,aws-cli/([0-9]+\.[0-9]+\.[0-9]+),aws.exe,Amazon Web Services CLI
+azure-cli,Azure CLI,Cloud,az --version,,azure-cli\s+([0-9]+\.[0-9]+\.[0-9]+),az.exe,Microsoft Azure CLI
+gcloud,Google Cloud CLI,Cloud,gcloud --version,,Google Cloud SDK ([0-9]+\.[0-9]+\.[0-9]+),gcloud.cmd,Google Cloud CLI
+wsl,WSL,Virtualization,wsl --status,,([0-9]+\.[0-9]+\.[0-9]+),wsl.exe,Windows Subsystem for Linux
+curl,curl,Network,curl --version,,curl ([0-9]+\.[0-9]+(?:\.[0-9]+)?),curl.exe,HTTP CLI
+gh,GitHub CLI,Network,gh --version,,gh version ([0-9]+\.[0-9]+\.[0-9]+),gh.exe,GitHub CLI
+postman,Postman,API tool,,,,Postman.exe,GUI API client
+ffmpeg,FFmpeg,Media,ffmpeg -version,,ffmpeg version ([0-9]+\.[0-9]+(?:\.[0-9]+)?),ffmpeg.exe,Media transcoder
+imagemagick,ImageMagick,Media,magick -version,,([0-9]+\.[0-9]+\.[0-9]+-[0-9]+),magick.exe,Image toolkit
+pandoc,Pandoc,Document,pandoc --version,,pandoc ([0-9]+\.[0-9]+\.[0-9]+),pandoc.exe,Document converter
+poppler,Poppler,Document,pdftoppm -v,,([0-9]+\.[0-9]+\.[0-9]+),pdftoppm.exe,PDF utilities
+git,Git,Version control,git --version,,([0-9]+\.[0-9]+\.[0-9]+),git.exe,Git distributed VCS
+jq,jq,Command-line tool,jq --version,,([0-9]+\.[0-9]+(?:\.[0-9]+)?),jq.exe,JSON processor
+ripgrep,ripgrep,Command-line tool,rg --version,,([0-9]+\.[0-9]+\.[0-9]+),rg.exe,Fast text search
+fd,fd,Command-line tool,fd --version,,([0-9]+\.[0-9]+\.[0-9]+),fd.exe,Fast file finder
+bat,bat,Command-line tool,bat --version,,([0-9]+\.[0-9]+\.[0-9]+),bat.exe,Cat replacement
+fzf,fzf,Command-line tool,fzf --version,,([0-9]+\.[0-9]+\.[0-9]+),fzf.exe,Fuzzy finder
+sevenzip,7-Zip,Archive,7z,,([0-9]+\.[0-9]+),7z.exe,Archive utility
+ollama,Ollama,AI runtime,ollama --version,ollama -v,([0-9]+\.[0-9]+\.[0-9]+),ollama.exe,Local model runtime
+lmstudio,LM Studio,AI GUI,lms --version,,([0-9]+\.[0-9]+\.[0-9]+),LM Studio.exe,Local model GUI
+vllm,vLLM,AI runtime,"python -c ""import vllm; print(vllm.__version__)""",,([0-9]+\.[0-9]+\.[0-9]+),python.exe,Python model runtime
+llamacpp,llama.cpp,AI runtime,llama-cli --version,llama-server --version,([0-9]+\.[0-9]+\.[0-9]+),llama-cli.exe,Local LLM runtime
+huggingface-cli,Hugging Face CLI,AI tool,hf version,huggingface-cli version,([0-9]+\.[0-9]+\.[0-9]+),huggingface-cli.exe,Hugging Face CLI
+aider,Aider,AI coding agent,aider --version,python -m aider --version,([0-9]+\.[0-9]+\.[0-9]+),aider.exe,AI coding CLI
+claude-code,Claude Code,AI coding agent,claude --version,,([0-9]+\.[0-9]+\.[0-9]+),claude.exe,Anthropic coding agent
+codex,OpenAI Codex CLI,AI coding agent,codex --version,,([0-9]+\.[0-9]+\.[0-9]+),codex.cmd,OpenAI coding agent
+gemini-cli,Gemini CLI,AI coding agent,gemini --version,,([0-9]+\.[0-9]+\.[0-9]+),gemini.exe,Google coding agent
+goose,Goose,AI coding agent,goose --version,,([0-9]+\.[0-9]+\.[0-9]+),goose.exe,Block coding agent
+copilot-cli,GitHub Copilot CLI,AI coding agent,copilot --version,,([0-9]+\.[0-9]+\.[0-9]+),copilot.exe,GitHub Copilot CLI
+comfyui,ComfyUI,AI image,comfy --version,,,,ComfyUI.exe|AI image GUI
+gpt4all,GPT4All,AI GUI,,,,GPT4All.exe,Local AI GUI
+open-webui,Open WebUI,AI web UI,"python -c ""import open_webui; print(open_webui.__version__)""",,([0-9]+\.[0-9]+\.[0-9]+),python.exe,Local AI web interface
+koboldcpp,KoboldCpp,AI runtime,,,,koboldcpp.exe,Portable AI runtime
+adb,ADB,Mobile debugging,adb version,,Android Debug Bridge version ([0-9]+\.[0-9]+\.[0-9]+),adb.exe,Android Debug Bridge
+fastboot,Fastboot,Mobile debugging,fastboot --version,fastboot version,([0-9]+\.[0-9]+\.[0-9]+),fastboot.exe,Android flashing tool
+android-emulator,Android Emulator,Mobile debugging,emulator -version,,([0-9]+\.[0-9]+\.[0-9]+),emulator.exe,Android virtual device emulator
+avdmanager,AVD Manager,Mobile debugging,avdmanager list avd,,([0-9]+\.[0-9]+\.[0-9]+),avdmanager.bat,Android virtual device manager
+sdkmanager,Android SDK Manager,Mobile debugging,sdkmanager --version,,([0-9]+\.[0-9]+\.[0-9]+),sdkmanager.bat,Android SDK package manager
+flutter,Flutter,Mobile development,flutter --version,,Flutter ([0-9]+\.[0-9]+\.[0-9]+),flutter.bat,Flutter SDK
+dart,Dart,Mobile development,dart --version,,([0-9]+\.[0-9]+\.[0-9]+),dart.exe,Dart SDK
+react-native,React Native CLI,Mobile development,react-native --version,npx react-native --version,([0-9]+\.[0-9]+\.[0-9]+),react-native.cmd,React Native CLI
+scrcpy,scrcpy,Mobile debugging,scrcpy --version,,([0-9]+\.[0-9]+\.[0-9]+),scrcpy.exe,Android screen mirroring
+frida,Frida,Mobile security,frida --version,python -m frida --version,([0-9]+\.[0-9]+\.[0-9]+),frida.exe,Frida client
+objection,Objection,Mobile security,objection --version,python -m objection --version,([0-9]+\.[0-9]+\.[0-9]+),objection.exe,Frida runtime exploration
+jadx,jadx,Mobile security,jadx --version,,jadx ([0-9]+\.[0-9]+\.[0-9]+),jadx.bat,DEX/APK decompiler
+apktool,Apktool,Mobile security,apktool --version,,([0-9]+\.[0-9]+\.[0-9]+),apktool.bat,APK unpacking and rebuilding
+mitmproxy,mitmproxy,Mobile security,mitmproxy --version,mitmdump --version,([0-9]+\.[0-9]+\.[0-9]+),mitmproxy.exe,Interactive proxy
+burp,Burp Suite,Mobile security,,,,BurpSuite.exe,GUI security testing tool
+ghidra,Ghidra,Reverse engineering,,,,ghidraRun.bat,GUI/CLI reverse engineering suite
+mobsf,MobSF,Mobile security,,,,mobsf.exe,Mobile security analysis platform
