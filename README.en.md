@@ -57,6 +57,14 @@ Prebuilt binaries for both languages are attached to every **GitHub Release**, s
 | `--keep-index` | Keep the index cache between runs |
 | `--no-cache` | Neither read nor write any index file |
 
+## v2.0.3 changes
+
+- The default catalog is now compiled into the executable as a resource, so a release is a
+  single file and no `tools.csv` needs to ship next to the binary.
+- External override still works: `tools.csv` in the current directory, then next to the
+  executable, is preferred; `--list <file>` overrides both.
+- Includes the v2.0.2 argument and path handling improvements.
+
 ## v2.0.2 changes
 
 - `--json` and `--html` accept a bare flag. They create `devhound-report.json` and

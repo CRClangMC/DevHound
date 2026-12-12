@@ -1,5 +1,5 @@
 ﻿cmake_minimum_required(VERSION 3.20)
-project(DevHound VERSION 2.0 LANGUAGES C CXX)
+project(DevHound VERSION 2.0.3 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -11,11 +11,13 @@ endif()
 
 set(EVERYTHING_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/everything")
 set(EVERYTHING_SOURCE "${EVERYTHING_DIR}/src/Everything.c")
+set(DEVHOUND_RESOURCE "${CMAKE_CURRENT_SOURCE_DIR}/devhound.rc")
 
 foreach(lang IN ITEMS zh en)
   add_executable(devhound-${lang}
     src-${lang}/main.cpp
-    ${EVERYTHING_SOURCE})
+    ${EVERYTHING_SOURCE}
+    ${DEVHOUND_RESOURCE})
   target_include_directories(devhound-${lang} PRIVATE "${EVERYTHING_DIR}/include")
   if(MSVC)
     set_source_files_properties(${EVERYTHING_SOURCE} PROPERTIES

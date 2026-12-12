@@ -28,6 +28,11 @@
 
 namespace fs = std::filesystem;
 
+// Resource id of the embedded catalog (see devhound.rc).
+#ifndef IDR_TOOLS_CSV
+#define IDR_TOOLS_CSV 101
+#endif
+
 namespace l10n {
 constexpr const char* installedLabel = "Installed";
 constexpr const char* notFoundLabel = "Not found";
@@ -234,22 +239,17 @@ static std::vector<std::string> splitList(const std::string& value, char sep) {
     return out;
 }
 
-static std::string resolveCatalogPath(const std::string& requested) {
+static std::string externalCatalogPath() {
     std::error_code ec;
-    if (!requested.empty()) return requested;
-    if (fs::exists(fs::u8path("tools.csv"), ec)) return "tools.csv";
-    wchar_t module[MAX_PATH] = {};
-    if (GetModuleFileNameW(nullptr, module, MAX_PATH)) {
-        const fs::path candidate = fs::path(module).parent_path() / "tools.csv";
-        if (fs::exists(candidate, ec)) return candidate.u8string();
-    }
-    return "tools.csv";
+    const fs::path local = fs::u8path("tools.csv");
+    if (fs::is_regular_file(local, ec)) return local.u8string();
+    const fs::path besideExe = fs::u8path(executableDirectory()) / "tools.csv";
+    if (fs::is_regular_file(besideExe, ec)) return besideExe.u8string();
+    return {};
 }
 
-static std::vector<ToolEntry> loadTools(const fs::path& file) {
+static std::vector<ToolEntry> parseTools(std::istream& in) {
     std::vector<ToolEntry> entries;
-    std::ifstream in(file);
-    if (!in) return entries;
     std::string line;
     bool firstLine = true;
     while (std::getline(in, line)) {
@@ -277,6 +277,26 @@ static std::vector<ToolEntry> loadTools(const fs::path& file) {
         entries.push_back(std::move(entry));
     }
     return entries;
+}
+
+static std::vector<ToolEntry> loadTools(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    if (!in) return {};
+    return parseTools(in);
+}
+
+static std::vector<ToolEntry> loadEmbeddedTools() {
+    const HRSRC resource =
+        FindResourceW(nullptr, MAKEINTRESOURCEW(IDR_TOOLS_CSV), MAKEINTRESOURCEW(10));
+    if (!resource) return {};
+    const HGLOBAL loaded = LoadResource(nullptr, resource);
+    if (!loaded) return {};
+    const DWORD size = SizeofResource(nullptr, resource);
+    const void* data = LockResource(loaded);
+    if (!data || size == 0) return {};
+    const std::string text(static_cast<const char*>(data), size);
+    std::istringstream stream(text);
+    return parseTools(stream);
 }
 
 struct CommandResult {
@@ -1460,10 +1480,10 @@ static int runApp(int argc, char** argv) {
     const std::string rawList = argumentValue(argc, argv, "--list");
     const std::string rawHtml = argumentValue(argc, argv, "--html");
     const std::string rawJson = argumentValue(argc, argv, "--json");
-    const std::string listFile = hasFlag(argc, argv, "--list")
-                                     ? (rawList.empty() ? resolveCatalogPath("")
-                                                        : normalizePathArgument(rawList, "tools.csv", ".csv"))
-                                     : resolveCatalogPath("");
+    const std::string listFile =
+        (hasFlag(argc, argv, "--list") && !rawList.empty())
+            ? normalizePathArgument(rawList, "tools.csv", ".csv")
+            : externalCatalogPath();
     const std::string htmlFile = hasFlag(argc, argv, "--html")
                                      ? normalizePathArgument(rawHtml, "devhound-report.html", ".html")
                                      : "";
@@ -1474,9 +1494,11 @@ static int runApp(int argc, char** argv) {
     persistentIndex = hasFlag(argc, argv, "--keep-index");
     removeLegacyIndex();
 
-    const std::vector<ToolEntry> entries = loadTools(fs::u8path(listFile));
+    const std::vector<ToolEntry> entries =
+        listFile.empty() ? loadEmbeddedTools() : loadTools(fs::u8path(listFile));
     if (entries.empty()) {
-        std::cerr << "No tool entries loaded from " << listFile << "\n";
+        std::cerr << "No tool entries loaded"
+                  << (listFile.empty() ? " (embedded catalog missing)" : " from " + listFile) << "\n";
         return 1;
     }
 
