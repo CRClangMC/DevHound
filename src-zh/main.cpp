@@ -369,11 +369,21 @@ static std::string remainingArgs(const std::string& command) {
     return end == std::string::npos ? std::string() : trim(s.substr(end + 1));
 }
 
+static bool hasUnsafeShellSyntax(const std::string& command) {
+    // tools.csv is user editable; anything that cmd.exe would treat as a second command or a
+    // redirection is rejected before it can reach the shell.
+    for (const char c : command) {
+        if (c == '&' || c == '|' || c == '<' || c == '>' || c == '^') return true;
+    }
+    return false;
+}
+
 static CommandResult runCommand(const std::string& command, DWORD timeoutMs = 5000) {
     const std::string program = firstToken(command);
     const std::string ext = extensionOf(program);
     if (program.empty()) return {};
     if (ext == ".exe" || ext == ".com") return runProcess(wide(command), timeoutMs);
+    if (hasUnsafeShellSyntax(command)) return {};
     return runProcess(L"cmd.exe /d /s /c \"" + wide(command) + L"\"", timeoutMs);
 }
 
@@ -430,6 +440,9 @@ static bool isUnsafeCandidate(const std::string& path) {
                                "installer.exe", "install.exe"}) {
         if (name.find(banned) != std::string::npos) return true;
     }
+    // "Un_A.exe" style shims (the Windows uninstall stub) and bare un/install names slip past a
+    // plain substring list, so treat a leading un_/un- stem as unsafe too.
+    if (name.rfind("un_", 0) == 0 || name.rfind("un-", 0) == 0 || name == "un.exe") return true;
     return false;
 }
 
@@ -834,7 +847,11 @@ static bool loadIndexCache(GlobalIndex& index, const std::set<std::string>& targ
         if (tab == std::string::npos) continue;
         const std::string name = line.substr(0, tab);
         if (!targets.count(name)) continue;
-        index.filesByName[name].push_back(line.substr(tab + 1));
+        // The cache survives 24 h; Windows may have moved or deleted the binary since.
+        const std::string cachedPath = line.substr(tab + 1);
+        std::error_code ec;
+        if (!fs::is_regular_file(fs::u8path(cachedPath), ec)) continue;
+        index.filesByName[name].push_back(cachedPath);
     }
     return !index.filesByName.empty();
 }
@@ -888,7 +905,7 @@ static std::string probeVersion(const ToolEntry& tool, const std::string& exePat
     for (const std::string& command : commands) {
         if (budget.fetch_sub(1) <= 0) break;
         const CommandResult result =
-            runCommand("\"" + exePath + "\" " + remainingArgs(command), 1500);
+            runCommand("\"" + exePath + "\" " + remainingArgs(command), 3000);
         if (result.timedOut || !result.started) continue;
         const std::string version = extractVersion(result.output, tool.versionRegex);
         if (!version.empty()) return version;
@@ -1103,7 +1120,7 @@ static Result scanTool(const ToolEntry& tool, GlobalIndex& index, bool fullScan)
             const std::string invocation =
                 resolved.empty() ? command
                                  : "\"" + resolved.front() + "\" " + remainingArgs(command);
-            const CommandResult run = runCommand(invocation, 1200);
+            const CommandResult run = runCommand(invocation, 3000);
             if (run.timedOut || !run.started) continue;
             const std::string version = extractVersion(run.output, tool.versionRegex);
             if (version.empty()) continue;
@@ -1226,9 +1243,10 @@ static Summary summarize(const std::vector<Result>& results) {
     return summary;
 }
 
-static void writeJson(const fs::path& file, const std::vector<Result>& results) {
+static bool writeJson(const fs::path& file, const std::vector<Result>& results) {
     const Summary summary = summarize(results);
-    std::ofstream out(file);
+    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    if (!out) return false;
     out << "{\n"
         << "  \"format\":\"devhound.compact-v2\",\n"
         << "  \"language\":\"" << l10n::languageTag() << "\",\n"
@@ -1268,6 +1286,7 @@ static void writeJson(const fs::path& file, const std::vector<Result>& results) 
         out << "\"" << jsonEscape(result.tool.id) << "\"";
     }
     out << "]\n}\n";
+    return static_cast<bool>(out);
 }
 
 static std::string htmlEscape(const std::string& value) {
@@ -1284,14 +1303,15 @@ static std::string htmlEscape(const std::string& value) {
     return out;
 }
 
-static void writeHtml(const fs::path& file, const std::vector<Result>& results) {
+static bool writeHtml(const fs::path& file, const std::vector<Result>& results) {
     const Summary summary = summarize(results);
-    std::ofstream out(file);
+    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    if (!out) return false;
     out << "<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><head><title>DevHound</title>"
         << "<style>body{font:14px Segoe UI,Arial,sans-serif;margin:24px;color:#202124}"
         << "table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:7px 9px;"
         << "text-align:left;vertical-align:top}th{background:#f4f6f8}.ok{color:#137333}"
-        << ".no{color:#888}code{font:12px Consolas,monospace}</style></head><body>"
+        << ".no{color:#888}code{font:12px Consolas,monospace;word-break:break-all;white-space:pre-wrap}</style></head><body>"
         << "<h1>" << l10n::reportTitle << "</h1><p>共扫描 "
         << summary.scanned << " 个工具，找到 " << summary.found << " 个已安装工具，共 "
         << summary.instances << " 处安装（" << l10n::sourceCli << " " << summary.cli << " / "
@@ -1326,6 +1346,7 @@ static void writeHtml(const fs::path& file, const std::vector<Result>& results) 
         }
     }
     out << "</tbody></table></body></html>";
+    return static_cast<bool>(out);
 }
 
 static std::string argumentValue(int argc, char** argv, const std::string& option) {
@@ -1342,7 +1363,21 @@ static bool hasFlag(int argc, char** argv, const std::string& flag) {
     return false;
 }
 
-int main(int argc, char** argv) {
+// Convert a wide-char argument to UTF-8 so non-ASCII paths (e.g. Chinese directory names)
+// survive argv decoding. Windows hands narrow main() an ANSI-decoded argv, which turns any
+// non-ACP character into '?' and made --json/--html silently write nothing.
+static std::string toUtf8(const std::wstring& text) {
+    if (text.empty()) return {};
+    const int size = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
+                                         nullptr, 0, nullptr, nullptr);
+    if (size <= 0) return {};
+    std::string out(static_cast<size_t>(size), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), out.data(), size,
+                        nullptr, nullptr);
+    return out;
+}
+
+static int runApp(int argc, char** argv) {
     SetConsoleCP(CP_UTF8);
     SetConsoleOutputCP(CP_UTF8);
 
@@ -1358,6 +1393,18 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    if (hasFlag(argc, argv, "--json") && argumentValue(argc, argv, "--json").empty()) {
+        std::cerr << "--json needs an output file path\n";
+        return 2;
+    }
+    if (hasFlag(argc, argv, "--html") && argumentValue(argc, argv, "--html").empty()) {
+        std::cerr << "--html needs an output file path\n";
+        return 2;
+    }
+    if (hasFlag(argc, argv, "--list") && argumentValue(argc, argv, "--list").empty()) {
+        std::cerr << "--list needs a catalog file path\n";
+        return 2;
+    }
     const std::string listFile = resolveCatalogPath(argumentValue(argc, argv, "--list"));
     const std::string htmlFile = argumentValue(argc, argv, "--html");
     const std::string jsonFile = argumentValue(argc, argv, "--json");
@@ -1448,8 +1495,15 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (!htmlFile.empty()) writeHtml(fs::u8path(htmlFile), results);
-    if (!jsonFile.empty()) writeJson(fs::u8path(jsonFile), results);
+    bool reportsWritten = true;
+    if (!htmlFile.empty() && !writeHtml(fs::u8path(htmlFile), results)) {
+        std::cerr << "Could not write the HTML report to " << htmlFile << "\n";
+        reportsWritten = false;
+    }
+    if (!jsonFile.empty() && !writeJson(fs::u8path(jsonFile), results)) {
+        std::cerr << "Could not write the JSON report to " << jsonFile << "\n";
+        reportsWritten = false;
+    }
     if (fullScan && !hasFlag(argc, argv, "--no-cache")) saveIndexCache(index);
     if (!persistentIndex) removeIndexCache();
     mark("reports+cache");
@@ -1460,4 +1514,16 @@ int main(int argc, char** argv) {
               << summary.cli << " / " << l10n::sourcePath << " " << summary.path << " / "
               << l10n::sourceIndex << " " << summary.index << "）\n";
     return 0;
+}
+
+int wmain(int argc, wchar_t** wideArgv) {
+    SetConsoleCP(CP_UTF8);
+    SetConsoleOutputCP(CP_UTF8);
+    std::vector<std::string> storage;
+    storage.reserve(static_cast<size_t>(argc));
+    for (int i = 0; i < argc; ++i) storage.push_back(toUtf8(wideArgv[i]));
+    std::vector<char*> argv;
+    argv.reserve(storage.size());
+    for (std::string& item : storage) argv.push_back(item.data());
+    return runApp(static_cast<int>(argv.size()), argv.data());
 }
